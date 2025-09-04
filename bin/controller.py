@@ -77,7 +77,7 @@ elif currentState == 2:
             # let system stabilize
             break
 
-        if boilerTemp > 66:
+        if boilerTemp > 62:
             log.info("boiler temp on target. switching to 1")
             newState = 1
             break
