@@ -51,8 +51,8 @@ elif currentState == 1:
             break
 
         # water to ground more than 18? enough power for heating the boiler
-        #if waterToGroundTemp > 18.0 and collectorOutTemp > boilerTemp and boilerTemp < 63:
-        if (collectorOutTemp - boilerTemp) > 15 and boilerTemp < 63:
+        if waterToGroundTemp > 15.5 and collectorOutTemp > boilerTemp and boilerTemp < 63:
+        #if (collectorOutTemp - boilerTemp) > 15 and boilerTemp < 63:
             # if collectorOutTemp > 40.0:
             log.info("switching to boiler")
             newState = 2
