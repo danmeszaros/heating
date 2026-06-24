@@ -11,12 +11,20 @@ HARVESTING = 2  # pumps on, heating boiler  (relay1=1, relay8=1)
 OVERFLOW   = 3  # pumps on, dumping to ground  (relay1=1, relay8=0)
 
 # Thresholds
-START_GRADIENT = 15.0  # panel must be this much hotter than boiler to start pumping
-STOP_GRADIENT  = 7.0   # pause when gradient drops below this
-MIN_TEMP       = 30.0  # absolute panel minimum — below this nothing useful is happening
-BOILER_MAX     = 62.0  # redirect to ground above this to avoid boiling
-BOILER_RESUME  = 60.0  # resume boiler harvest from overflow below this
-STABILIZE_MIN  = 2     # minutes to wait after pump start before checking gradient exit
+START_GRADIENT    = 15.0  # panel must be this much hotter than boiler to start pumping
+STOP_GRADIENT     = 7.0   # pause when gradient drops below this
+MIN_TEMP          = 30.0  # absolute panel minimum — below this nothing useful is happening
+BOILER_MAX        = 62.0  # redirect to ground above this to avoid boiling
+BOILER_RESUME     = 60.0  # resume boiler harvest from overflow below this
+STABILIZE_MIN     = 2     # minutes to wait after pump start before checking gradient exit
+PANEL_RESUME_TEMP = 70.0  # variant B: resume from pause when panel reaches this absolute temp
+
+def panel_ready_to_resume(collectorTemp, boilerTemp):
+    # Variant A: gradient-based — panel must be significantly hotter than boiler
+    # return collectorTemp > boilerTemp + START_GRADIENT
+
+    # Variant B: absolute threshold — wait until panel hits a fixed temperature
+    return collectorTemp > PANEL_RESUME_TEMP
 
 config = lib.config.read()
 
@@ -37,7 +45,7 @@ elif currentState == IDLE:
     if boilerTemp >= BOILER_MAX and collectorTemp > MIN_TEMP:
         log.info("boiler already full, switching to overflow")
         newState = OVERFLOW
-    elif collectorTemp > boilerTemp + START_GRADIENT and boilerTemp < BOILER_MAX:
+    elif panel_ready_to_resume(collectorTemp, boilerTemp) and boilerTemp < BOILER_MAX:
         log.info("panel warm enough, starting harvest")
         newState = HARVESTING
 
@@ -48,7 +56,7 @@ elif currentState == PAUSED:
     elif boilerTemp >= BOILER_MAX and collectorTemp > MIN_TEMP:
         log.info("boiler full while paused, switching to overflow")
         newState = OVERFLOW
-    elif collectorTemp > boilerTemp + START_GRADIENT and boilerTemp < BOILER_MAX:
+    elif panel_ready_to_resume(collectorTemp, boilerTemp) and boilerTemp < BOILER_MAX:
         log.info("panel recharged (gradient=%.1f), resuming harvest", collectorTemp - boilerTemp)
         newState = HARVESTING
 
