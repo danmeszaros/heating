@@ -12,24 +12,26 @@ OVERFLOW   = 3  # pumps on, dumping to ground  (relay1=1, relay8=0)
 
 # Thresholds
 START_GRADIENT    = 15.0  # panel must be this much hotter than boiler to start pumping
-STOP_GRADIENT     = 7.0   # pause when gradient drops below this
+STOP_GRADIENT     = 10.0   # pause when gradient drops below this
 MIN_TEMP          = 30.0  # absolute panel minimum — below this nothing useful is happening
 BOILER_MAX        = 62.0  # redirect to ground above this to avoid boiling
 BOILER_RESUME     = 60.0  # resume boiler harvest from overflow below this
 STABILIZE_MIN     = 2     # minutes to wait after pump start before checking gradient exit
 PANEL_RESUME_TEMP = 70.0  # variant B: resume from pause when panel reaches this absolute temp
+PAUSED_TIMEOUT    = 25    # minutes to wait for panel to heatup
 
 def panel_ready_to_resume(collectorTemp, boilerTemp):
     # Variant A: gradient-based — panel must be significantly hotter than boiler
     # return collectorTemp > boilerTemp + START_GRADIENT
 
     # Variant B: absolute threshold — wait until panel hits a fixed temperature
-    return collectorTemp > PANEL_RESUME_TEMP
+    return collectorTemp > max(PANEL_RESUME_TEMP, boilerTemp + START_GRADIENT + 5)
 
 config = lib.config.read()
 
 collectorStatus, collectorTemp = lib.sensor.getValue(config, "temp3")
 boilerStatus,    boilerTemp    = lib.sensor.getValue(config, "temp2")
+waterToGroundTemp              = lib.sensor.getValue(config, "temp6")[1]
 
 currentState = int(lib.sensor.getValue(config, "state0")[1])
 newState = currentState
@@ -59,6 +61,9 @@ elif currentState == PAUSED:
     elif panel_ready_to_resume(collectorTemp, boilerTemp) and boilerTemp < BOILER_MAX:
         log.info("panel recharged (gradient=%.1f), resuming harvest", collectorTemp - boilerTemp)
         newState = HARVESTING
+    elif lib.sensor.isValueStable(config, "state0", PAUSED_TIMEOUT):
+        log.info("panel unable to heat up in given time. cooling down")
+        newState = OVERFLOW
 
 elif currentState == HARVESTING:
     # Boiler full: switch to overflow immediately, no stabilization wait needed
@@ -76,9 +81,12 @@ elif currentState == OVERFLOW:
     if collectorTemp < MIN_TEMP:
         log.info("panel too cold, going idle")
         newState = IDLE
-    elif boilerTemp < BOILER_RESUME:
+    elif not lib.sensor.isValueStable(config, "state0", 15):
+        log.info("staying in cooling mode for 15 minutes")
+    elif waterToGroundTemp > 17:
+    #elif boilerTemp < BOILER_RESUME:
         log.info("boiler cooled to %.1f, resuming harvest", boilerTemp)
-        newState = HARVESTING
+        newState = PAUSED
 
 else:
     log.warning("unknown state %d, resetting to idle", currentState)
