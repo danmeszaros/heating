@@ -14,8 +14,8 @@ OVERFLOW   = 3  # pumps on, dumping to ground  (relay1=1, relay8=0)
 START_GRADIENT    = 15.0  # panel must be this much hotter than boiler to start pumping
 STOP_GRADIENT     = 10.0   # pause when gradient drops below this
 MIN_TEMP          = 30.0  # absolute panel minimum — below this nothing useful is happening
-BOILER_MAX        = 62.0  # redirect to ground above this to avoid boiling
-BOILER_RESUME     = 60.0  # resume boiler harvest from overflow below this
+BOILER_MAX        = 60.0  # redirect to ground above this to avoid boiling
+BOILER_RESUME     = 58.0  # resume boiler harvest from overflow below this
 STABILIZE_MIN     = 2     # minutes to wait after pump start before checking gradient exit
 PANEL_RESUME_TEMP = 70.0  # variant B: resume from pause when panel reaches this absolute temp
 PAUSED_TIMEOUT    = 25    # minutes to wait for panel to heatup
@@ -83,9 +83,8 @@ elif currentState == OVERFLOW:
         newState = IDLE
     elif not lib.sensor.isValueStable(config, "state0", 15):
         log.info("staying in cooling mode for 15 minutes")
-    elif waterToGroundTemp > 17:
-    #elif boilerTemp < BOILER_RESUME:
-        log.info("boiler cooled to %.1f, resuming harvest", boilerTemp)
+    elif waterToGroundTemp > 17 and boilerTemp < BOILER_RESUME:
+        log.info("waterToGroundTemp > 17 and boilerTemp < BOILER_RESUME, resuming harvest")
         newState = PAUSED
 
 else:
