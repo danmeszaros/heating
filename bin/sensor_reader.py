@@ -5,6 +5,7 @@ import lib.sensor
 import lib.config
 import pprint
 import logging as log
+import statistics
 
 # fetch data from serial line
 def readSerial():
@@ -125,10 +126,20 @@ if __name__ == "__main__":
     config = lib.config.read()
     # pprint.pprint(config)
 
-    readings = readSerial()
+    calibrated_list = []
+    for _ in range(6):
+        readings = readSerial()
+        calibratedVals = recalcVals(readings)
+        calibrated_list.append(calibratedVals)
 
-    calibratedVals = recalcVals(readings)
+    sensors = calibrated_list[0].keys()
+    median_calibrated = {}
 
-    for (dev, val) in calibratedVals.items():
+    for sensor in sensors:
+        values = [c[sensor] for c in calibrated_list]
+        # median_calibrated[sensor] = statistics.median(values)
+        median_calibrated[sensor] = statistics.mean(values)
+
+    for (dev, val) in median_calibrated.items():
         lib.sensor.setValue(config, dev, val)
 
