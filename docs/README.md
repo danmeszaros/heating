@@ -20,6 +20,7 @@
 
 ---
 
+
 ## Přechody mezi stavy
 
 ### OFF (systém stojí) →
