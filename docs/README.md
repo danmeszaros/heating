@@ -1,4 +1,4 @@
-# Solární ohřev — popis stavového automatu
+# Solární ohřev — popis stavového automatu v2.0
 
 ## Stavy
 
@@ -24,18 +24,21 @@
 ## Přechody mezi stavy
 
 ### OFF (systém stojí) →
+
 | Do stavu | Podmínka |
 |----------|----------|
 | BOILER | Kolektor je dostatečně horký (alespoň 70 °C nebo o 20 °C více než bojler) a bojler ještě není plný (pod 60 °C) |
 | GROUND | Bojler je již plně nabitý (60 °C a více) a kolektor má alespoň 30 °C |
 
 ### BOILER (ohřívá bojler) →
+
 | Do stavu | Podmínka |
 |----------|----------|
 | GROUND | Bojler dosáhl maximální teploty (přes 60 °C) — přepíná se okamžitě bez čekání |
 | HEATUP | Čerpadla jedou déle než 2 minuty a rozdíl teplot kolektoru a bojleru klesl pod 10 °C — kolektor se vyčerpal |
 
 ### HEATUP (ohřívá vodu v kolektoru při vypnutém oběhu) →
+
 | Do stavu | Podmínka |
 |----------|----------|
 | BOILER | Kolektor se znovu ohřál (alespoň 70 °C nebo o 20 °C více než bojler) a bojler ještě není plný |
@@ -44,6 +47,7 @@
 | OFF | Kolektor vychladl pod 30 °C — není co využívat |
 
 ### GROUND (ohříváme Zemi) →
+
 | Do stavu | Podmínka |
 |----------|----------|
 | HEATUP | Systém chladil alespoň 15 minut, voda ve zpátečce ze země je teplejší než 17 °C a bojler má stále rezervu (pod 58 °C) — lze zkusit znovu ohřívat |
