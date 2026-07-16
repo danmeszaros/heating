@@ -42,7 +42,7 @@
 | Do stavu | Podmínka |
 |----------|----------|
 | BOILER | Kolektor se znovu ohřál (alespoň 70 °C nebo o 20 °C více než bojler) a bojler ještě není plný |
-| GROUND | Bojler se mezitím naplnil (60 °C a více) a kolektor má alespoň 30 °C |
+| GROUND | Bojler se už naplnil (60 °C a více) a kolektor má alespoň 30 °C |
 | GROUND | Čekání na ohřev kolektoru trvá déle než 25 minut — kolektor se nestačil ohřát, teplo se odvede do země |
 | OFF | Kolektor vychladl pod 30 °C — není co využívat |
 
