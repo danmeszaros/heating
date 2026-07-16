@@ -1,109 +1,73 @@
-Here's the explanation in **GitHub-flavored Markdown** format, ready for a `README.md` or documentation file:
+# Solární ohřev — popis stavového automatu
+
+## Stavy
+
+### OFF (vypnuto)
+Čerpadla jsou vypnutá. Kolektor neposkytuje využitelné teplo.
+- relay1=0, relay8=0
+
+### BOILER (ohřev bojleru)
+Čerpadla jedou, teplo je vedeno do bojleru.
+- relay1=1, relay8=1
+
+### HEATUP (pauza — čekání na kolektor)
+Čerpadla jsou vypnutá. Systém čeká, až se kolektor znovu ohřeje.
+- relay1=0, relay8=0
+
+### GROUND (přebytek do země)
+Čerpadla jedou, přebytečné teplo je odváděno do zemního okruhu, aby se chránil bojler před přehřátím.
+- relay1=1, relay8=0
 
 ---
 
-# 🌡️ Heating System Controller – State Machine Overview
+## Přechody mezi stavy
 
-This script manages a **temperature-controlled heating system** using a **state machine**. It monitors various sensors and controls relays to direct the flow of water between:
+### OFF (systém stojí) →
+| Do stavu | Podmínka |
+|----------|----------|
+| BOILER | Kolektor je dostatečně horký (alespoň 70 °C nebo o 20 °C více než bojler) a bojler ještě není plný (pod 60 °C) |
+| GROUND | Bojler je již plně nabitý (60 °C a více) a kolektor má alespoň 30 °C |
 
-* A **solar collector**
-* A **ground heat exchanger**
-* A **boiler**
+### BOILER (ohřívá bojler) →
+| Do stavu | Podmínka |
+|----------|----------|
+| GROUND | Bojler dosáhl maximální teploty (přes 60 °C) — přepíná se okamžitě bez čekání |
+| HEATUP | Čerpadla jedou déle než 2 minuty a rozdíl teplot kolektoru a bojleru klesl pod 10 °C — kolektor se vyčerpal |
 
----
+### HEATUP (ohřívá vodu v kolektoru při vypnutém oběhu) →
+| Do stavu | Podmínka |
+|----------|----------|
+| BOILER | Kolektor se znovu ohřál (alespoň 70 °C nebo o 20 °C více než bojler) a bojler ještě není plný |
+| GROUND | Bojler se mezitím naplnil (60 °C a více) a kolektor má alespoň 30 °C |
+| GROUND | Čekání na ohřev kolektoru trvá déle než 25 minut — kolektor se nestačil ohřát, teplo se odvede do země |
+| OFF | Kolektor vychladl pod 30 °C — není co využívat |
 
-## 🔁 State Machine Overview
-
-The system uses a three-state finite state machine to decide how to operate:
-
-### **State 0 – System Off**
-
-* System is idle.
-* **Transition to State 1** if:
-
-  * **Collector temperature** > `45°C`, or
-  * **Collector outlet temperature** > `30°C`
-* ✅ Starts the **collector pump**
-
----
-
-### **State 1 – Ground Circulation**
-
-* Circulates water between collector and ground loop.
-* Checks:
-
-  * 🔄 Is the system stable? (wait if not)
-  * 🌡️ Is **collector or outlet temp < 20°C**? → Switch to **State 0**
-  * 🔻 Is **temp difference in ground loop < 2°C**? → Switch to **State 0**
-  * 🔥 Is **water to ground > 18°C**? → Switch to **State 2** (start heating boiler)
+### GROUND (ohříváme Zemi) →
+| Do stavu | Podmínka |
+|----------|----------|
+| HEATUP | Systém chladil alespoň 15 minut, voda ve zpátečce ze země je teplejší než 17 °C a bojler má stále rezervu (pod 58 °C) — lze zkusit znovu ohřívat |
+| OFF | Kolektor vychladl pod 30 °C — není co využívat |
 
 ---
 
-### **State 2 – Boiler Heating**
+## Zvláštní situace
 
-* Directs heat from the collector to the boiler.
-* Checks:
-
-  * 🔄 Is the system stable? If not:
-
-    * If partially stable → **Pause**
-    * Else → Wait
-  * 🌡️ Is **boiler temp ≥ 57°C**? → Switch to **State 1**
-  * 🔻 Is **collector outlet – boiler temp < 3°C**? → Switch to **State 1**
+| Situace | Výsledek |
+|---------|----------|
+| Chyba čtení senzoru | → GROUND *(bezpečné selhání — čerpadla jedou do země)* |
+| Neznámý stav | → OFF *(reset)* |
 
 ---
 
-## 🧪 Sensor Inputs
+## Prahové hodnoty
 
-| Sensor Name | Description                  |
-| ----------- | ---------------------------- |
-| `temp2`     | Boiler temperature           |
-| `temp3`     | Collector temperature        |
-| `temp5`     | Collector outlet temperature |
-| `temp6`     | Water to ground loop         |
-| `temp7`     | Water from ground loop       |
-| `state0`    | Current system state         |
-
----
-
-## ⚙️ Relay Outputs
-
-| Relay Name | Description                   |
-| ---------- | ----------------------------- |
-| `relay1`   | Collector pump (or main pump) |
-| `relay8`   | Boiler circulation or heating |
-
-### 🔌 Relay Control Logic
-
-| State | `relay1`           | `relay8` |
-| ----- | ------------------ | -------- |
-| **0** | OFF                | OFF      |
-| **1** | ON                 | OFF      |
-| **2** | ON (unless paused) | ON       |
-
----
-
-## ✅ Purpose
-
-The control logic aims to:
-
-* Maximize energy efficiency using the **solar collector** and **ground loop**
-* Avoid unnecessary heating or cooling
-* Heat the **boiler** only when sufficient thermal energy is available
-
----
-
-## 📋 System Stability Checks
-
-The script uses:
-
-```python
-lib.sensor.isValueStable(config, "state0", seconds)
-```
-
-To wait until temperature readings are stable for a given time before making transitions.
-
----
-
-Let me know if you'd like a flowchart, diagram, or unit tests for this system logic!
-
+| Parametr | Hodnota | Popis |
+|----------|---------|-------|
+| Minimální gradient pro start | 15 °C | Kolektor musí být o tolik teplejší než bojler, aby se spustilo čerpání |
+| Gradient pro pauzu | 10 °C | Při poklesu rozdílu pod tuto hodnotu se čerpání pozastaví |
+| Minimální teplota kolektoru | 30 °C | Pod touto teplotou není kolektor vůbec využitelný |
+| Maximum bojleru | 60 °C | Nad touto teplotou se přepíná do zemního okruhu |
+| Návrat k ohřevu bojleru | 58 °C | Pod touto teplotou se ze zemního okruhu vrací ohřev bojleru |
+| Stabilizace čerpadel | 2 min | Po startu čerpadel se čeká tuto dobu, než se vyhodnotí gradient |
+| Minimální teplota pro návrat z pauzy | 70 °C | Absolutní teplota kolektoru nutná pro opětovný start |
+| Maximální doba pauzy | 25 min | Pokud se kolektor neohřeje za tuto dobu, přepíná se do zemního okruhu |
